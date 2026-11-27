@@ -5,65 +5,140 @@ namespace LibreCorsa
 {
     internal sealed class WheelGraphic : MaskableGraphic
     {
-        private static readonly Color32 RimOuterEdge = new(195, 212, 226, 170);
-        private static readonly Color32 RimBody = new(24, 30, 38, 232);
-        private static readonly Color32 RimInnerBevel = new(74, 88, 102, 200);
-        private static readonly Color32 GripPad = new(40, 48, 58, 240);
-        private static readonly Color32 SpokeMetal = new(62, 74, 88, 238);
-        private static readonly Color32 SpokeHighlight = new(126, 146, 166, 210);
-        private static readonly Color32 HubBezel = new(165, 184, 202, 230);
-        private static readonly Color32 HubCenter = new(18, 24, 31, 242);
-        private static readonly Color32 CenterMarker = new(100, 227, 172, 255);
-        private static readonly Color32 AccentRed = new(235, 86, 78, 245);
-        private static readonly Color32 AccentAmber = new(242, 186, 68, 245);
-        private static readonly Color32 AccentBlue = new(86, 174, 245, 245);
+        private static readonly Color32 PaddleMetal = new(138, 152, 166, 200);
+        private static readonly Color32 RimOuterEdge = new(175, 194, 210, 185);
+        private static readonly Color32 RimDark = new(22, 27, 34, 240);
+        private static readonly Color32 RimInnerBevel = new(64, 76, 90, 215);
+        private static readonly Color32 GripAlcantara = new(36, 43, 52, 248);
+        private static readonly Color32 GripStitch = new(100, 227, 172, 150);
+        private static readonly Color32 CarbonPlate = new(28, 34, 42, 244);
+        private static readonly Color32 CarbonEdge = new(86, 102, 118, 220);
+        private static readonly Color32 ScreenBg = new(10, 16, 22, 248);
+        private static readonly Color32 ScreenBezel = new(115, 134, 152, 225);
+        private static readonly Color32 HubBezel = new(170, 188, 204, 235);
+        private static readonly Color32 HubCore = new(16, 21, 28, 248);
+        private static readonly Color32 Mint = new(100, 227, 172, 255);
+        private static readonly Color32 RedBtn = new(235, 78, 70, 250);
+        private static readonly Color32 AmberBtn = new(244, 188, 66, 250);
+        private static readonly Color32 BlueBtn = new(78, 170, 245, 250);
+        private static readonly Color32 DialOuter = new(56, 66, 78, 245);
 
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            float r = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.47f;
-            float rimThickness = r * 0.19f;
-            float innerR = r - rimThickness;
-            float hubR = r * 0.25f;
+            float r = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.465f;
+            float rimThick = r * 0.175f;
+            float innerR = r - rimThick;
 
-            // Spokes behind rim & hub
-            AddTaperedSpoke(mesh, new Vector2(-1f, -0.08f).normalized, hubR * 0.72f, innerR + 3f, r * 0.145f, r * 0.085f, SpokeMetal);
-            AddTaperedSpoke(mesh, new Vector2(1f, -0.08f).normalized, hubR * 0.72f, innerR + 3f, r * 0.145f, r * 0.085f, SpokeMetal);
-            AddTaperedSpoke(mesh, Vector2.down, hubR * 0.72f, innerR + 3f, r * 0.155f, r * 0.095f, SpokeMetal);
+            // Metallic shift paddles peeking behind the upper spokes
+            AddQuad(mesh, new Vector2(-r * 0.78f, r * 0.12f), new Vector2(-r * 0.56f, r * 0.16f),
+                new Vector2(-r * 0.52f, r * 0.42f), new Vector2(-r * 0.74f, r * 0.36f), PaddleMetal);
+            AddQuad(mesh, new Vector2(r * 0.56f, r * 0.16f), new Vector2(r * 0.78f, r * 0.12f),
+                new Vector2(r * 0.74f, r * 0.36f), new Vector2(r * 0.52f, r * 0.42f), PaddleMetal);
 
-            // Subtle metallic trim ribs on the spokes
-            AddTaperedSpoke(mesh, new Vector2(-1f, -0.08f).normalized, hubR * 0.92f, innerR - 2f, r * 0.032f, r * 0.022f, SpokeHighlight);
-            AddTaperedSpoke(mesh, new Vector2(1f, -0.08f).normalized, hubR * 0.92f, innerR - 2f, r * 0.032f, r * 0.022f, SpokeHighlight);
-            AddTaperedSpoke(mesh, Vector2.down, hubR * 0.92f, innerR - 2f, r * 0.032f, r * 0.022f, SpokeHighlight);
+            // Flat-bottom GT3 racing rim (flattened cleanly at bottom y = -r * 0.74)
+            AddFlatBottomRing(mesh, innerR, r, 64, RimDark);
+            AddFlatBottomRing(mesh, r - 2.4f, r, 64, RimOuterEdge);
+            AddFlatBottomRing(mesh, innerR, innerR + 2.2f, 64, RimInnerBevel);
 
-            // Rim outer highlight, main dark alcantara body, and inner bevel
-            AddRing(mesh, innerR, r, 64, RimBody);
-            AddRing(mesh, r - 2.2f, r, 64, RimOuterEdge);
-            AddRing(mesh, innerR, innerR + 2.2f, 64, RimInnerBevel);
+            // Ergonomic 9-o'clock and 3-o'clock alcantara grips with subtle thumb bolsters
+            AddArc(mesh, innerR - r * 0.03f, r + r * 0.015f, 146f, 214f, 16, GripAlcantara);
+            AddArc(mesh, innerR - r * 0.03f, r + r * 0.015f, -34f, 34f, 16, GripAlcantara);
+            AddArc(mesh, innerR - r * 0.01f, innerR + r * 0.02f, 154f, 206f, 12, GripStitch);
+            AddArc(mesh, innerR - r * 0.01f, innerR + r * 0.02f, -26f, 26f, 12, GripStitch);
 
-            // Sculpted 9-o'clock and 3-o'clock grip bolsters
-            AddArc(mesh, innerR - r * 0.015f, r + r * 0.012f, 152f, 208f, 14, GripPad);
-            AddArc(mesh, innerR - r * 0.015f, r + r * 0.012f, -28f, 28f, 14, GripPad);
+            // Bold 12-o'clock motorsport center stripe
+            AddArc(mesh, innerR - 0.5f, r + 0.5f, 84f, 96f, 6, Mint);
 
-            // Bold 12-o'clock top-center racing stripe
-            AddArc(mesh, innerR - 0.5f, r + 0.5f, 84.5f, 95.5f, 6, CenterMarker);
+            // Sculpted GT3 butterfly carbon center plate + lower bridge spoke
+            AddQuad(mesh, new Vector2(-innerR - 3f, -r * 0.16f), new Vector2(innerR + 3f, -r * 0.16f),
+                new Vector2(innerR * 0.94f, r * 0.18f), new Vector2(-innerR * 0.94f, r * 0.18f), CarbonPlate);
+            AddQuad(mesh, new Vector2(-r * 0.38f, -r * 0.24f), new Vector2(r * 0.38f, -r * 0.24f),
+                new Vector2(r * 0.44f, r * 0.30f), new Vector2(-r * 0.44f, r * 0.30f), CarbonPlate);
+            // Lower twin-strut spoke to the flat bottom
+            AddQuad(mesh, new Vector2(-r * 0.22f, -r * 0.72f), new Vector2(-r * 0.08f, -r * 0.72f),
+                new Vector2(-r * 0.10f, -r * 0.14f), new Vector2(-r * 0.26f, -r * 0.14f), CarbonPlate);
+            AddQuad(mesh, new Vector2(r * 0.08f, -r * 0.72f), new Vector2(r * 0.22f, -r * 0.72f),
+                new Vector2(r * 0.26f, -r * 0.14f), new Vector2(r * 0.10f, -r * 0.14f), CarbonPlate);
+            // Metallic outline strip across upper butterfly plate
+            AddQuad(mesh, new Vector2(-innerR * 0.88f, r * 0.15f), new Vector2(innerR * 0.88f, r * 0.15f),
+                new Vector2(innerR * 0.86f, r * 0.185f), new Vector2(-innerR * 0.86f, r * 0.185f), CarbonEdge);
+
+            // Integrated top telemetry display + 5 shift LEDs
+            AddQuad(mesh, new Vector2(-r * 0.25f, r * 0.11f), new Vector2(r * 0.25f, r * 0.11f),
+                new Vector2(r * 0.25f, r * 0.29f), new Vector2(-r * 0.25f, r * 0.29f), ScreenBezel);
+            AddQuad(mesh, new Vector2(-r * 0.22f, r * 0.135f), new Vector2(r * 0.22f, r * 0.135f),
+                new Vector2(r * 0.22f, r * 0.265f), new Vector2(-r * 0.22f, r * 0.265f), ScreenBg);
+            Color32[] leds = { Mint, Mint, AmberBtn, RedBtn, RedBtn };
+            for (int i = 0; i < leds.Length; i++)
+            {
+                float lx = (-0.16f + i * 0.08f) * r;
+                AddDisc(mesh, new Vector2(lx, r * 0.225f), r * 0.022f, 8, leds[i]);
+            }
 
             // Center hub boss
-            AddDisc(mesh, Vector2.zero, hubR, 32, HubBezel);
-            AddDisc(mesh, Vector2.zero, hubR * 0.84f, 32, HubCenter);
-            AddRing(mesh, hubR * 0.42f, hubR * 0.52f, 24, CenterMarker);
+            float hubR = r * 0.17f;
+            AddDisc(mesh, new Vector2(0f, -r * 0.06f), hubR, 28, HubBezel);
+            AddDisc(mesh, new Vector2(0f, -r * 0.06f), hubR * 0.80f, 28, HubCore);
+            AddRingAt(mesh, new Vector2(0f, -r * 0.06f), hubR * 0.40f, hubR * 0.52f, 20, Mint);
 
-            // Motorsport spoke buttons (left & right clusters)
-            float btnR = r * 0.032f;
-            AddDisc(mesh, new Vector2(-r * 0.46f, r * 0.01f), btnR, 12, AccentRed);
-            AddDisc(mesh, new Vector2(-r * 0.57f, -r * 0.06f), btnR, 12, AccentAmber);
-            AddDisc(mesh, new Vector2(r * 0.46f, r * 0.01f), btnR, 12, CenterMarker);
-            AddDisc(mesh, new Vector2(r * 0.57f, -r * 0.06f), btnR, 12, AccentBlue);
+            // Dual rotary encoder dials (TC / ABS)
+            float dialR = r * 0.068f;
+            AddDisc(mesh, new Vector2(-r * 0.30f, -r * 0.10f), dialR, 14, DialOuter);
+            AddDisc(mesh, new Vector2(-r * 0.30f, -r * 0.10f), dialR * 0.55f, 12, AmberBtn);
+            AddDisc(mesh, new Vector2(r * 0.30f, -r * 0.10f), dialR, 14, DialOuter);
+            AddDisc(mesh, new Vector2(r * 0.30f, -r * 0.10f), dialR * 0.55f, 12, BlueBtn);
+
+            // Motorsport button clusters on left & right spokes
+            float btnR = r * 0.036f;
+            AddDisc(mesh, new Vector2(-r * 0.54f, r * 0.05f), btnR, 12, RedBtn);
+            AddDisc(mesh, new Vector2(-r * 0.65f, -r * 0.04f), btnR, 12, AmberBtn);
+            AddDisc(mesh, new Vector2(-r * 0.49f, -r * 0.07f), btnR, 12, BlueBtn);
+            AddDisc(mesh, new Vector2(r * 0.54f, r * 0.05f), btnR, 12, Mint);
+            AddDisc(mesh, new Vector2(r * 0.65f, -r * 0.04f), btnR, 12, RedBtn);
+            AddDisc(mesh, new Vector2(r * 0.49f, -r * 0.07f), btnR, 12, AmberBtn);
         }
 
-        private static void AddRing(VertexHelper mesh, float innerRadius, float outerRadius, int segments, Color32 tint)
+        private static void AddFlatBottomRing(VertexHelper mesh, float innerRadius, float outerRadius, int segments, Color32 tint)
         {
-            AddArc(mesh, innerRadius, outerRadius, 0f, 360f, segments, tint);
+            float flatOuterY = -outerRadius * 0.78f;
+            float flatInnerY = flatOuterY + (outerRadius - innerRadius);
+            int baseIndex = mesh.currentVertCount;
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = i * 2f * Mathf.PI / segments;
+                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                Vector2 pIn = dir * innerRadius;
+                Vector2 pOut = dir * outerRadius;
+                if (pOut.y < flatOuterY)
+                    pOut.y = flatOuterY;
+                if (pIn.y < flatInnerY)
+                    pIn.y = flatInnerY;
+                mesh.AddVert(pIn, tint, Vector2.zero);
+                mesh.AddVert(pOut, tint, Vector2.zero);
+                if (i == segments)
+                    continue;
+                int v = baseIndex + i * 2;
+                mesh.AddTriangle(v, v + 1, v + 3);
+                mesh.AddTriangle(v, v + 3, v + 2);
+            }
+        }
+
+        private static void AddRingAt(VertexHelper mesh, Vector2 center, float innerRadius, float outerRadius, int segments, Color32 tint)
+        {
+            int baseIndex = mesh.currentVertCount;
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = i * 2f * Mathf.PI / segments;
+                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                mesh.AddVert(center + dir * innerRadius, tint, Vector2.zero);
+                mesh.AddVert(center + dir * outerRadius, tint, Vector2.zero);
+                if (i == segments)
+                    continue;
+                int v = baseIndex + i * 2;
+                mesh.AddTriangle(v, v + 1, v + 3);
+                mesh.AddTriangle(v, v + 3, v + 2);
+            }
         }
 
         private static void AddArc(VertexHelper mesh, float innerRadius, float outerRadius, float startDeg, float endDeg, int segments, Color32 tint)
@@ -96,14 +171,6 @@ namespace LibreCorsa
                 if (i > 0)
                     mesh.AddTriangle(centerIndex, centerIndex + i, centerIndex + i + 1);
             }
-        }
-
-        private static void AddTaperedSpoke(VertexHelper mesh, Vector2 dir, float startDist, float endDist, float startHalfWidth, float endHalfWidth, Color32 tint)
-        {
-            var perp = new Vector2(-dir.y, dir.x);
-            Vector2 s = dir * startDist;
-            Vector2 e = dir * endDist;
-            AddQuad(mesh, s - perp * startHalfWidth, e - perp * endHalfWidth, e + perp * endHalfWidth, s + perp * startHalfWidth, tint);
         }
 
         private static void AddQuad(VertexHelper mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 tint)

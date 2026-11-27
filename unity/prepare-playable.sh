@@ -32,14 +32,20 @@ copy_asset() {
 }
 
 resources="$project/Assets/PrivateAssets/Resources/RiseShort"
+audio_resources="$resources/Audio"
 plugins="$project/Assets/Plugins"
-mkdir -p "$resources" "$plugins/macOS" "$plugins/Android/arm64-v8a"
+mkdir -p "$resources" "$audio_resources" "$plugins/macOS" "$plugins/Android/arm64-v8a"
 copy_asset "$native/assets/models/amg-gt3-evo.glb" "$resources/AMG.glb"
 copy_asset "$native/assets/models/rwanda_visual.glb" "$resources/RISE.glb"
 copy_asset "$native/assets/tracks/rwanda_short.lctd" "$resources/Layout.bytes"
 copy_asset "$native/assets/tracks/rwanda_colliders.bin" "$resources/Road.bytes"
 copy_asset "$native/assets/tracks/rwanda_walls.bin" "$resources/Walls.bytes"
 copy_asset "$native/assets/ASSET_CREDITS.txt" "$resources/ASSET_CREDITS.txt"
+for clip in engine_on_4200 engine_on_6200 engine_on_8200 engine_on_11200 \
+            engine_off_4200 engine_off_6200 engine_off_8200 engine_off_11200 \
+            shift_up shift_down; do
+    copy_asset "$native/assets/audio/${clip}.wav" "$audio_resources/${clip}.bytes"
+done
 copy_asset "$work/libLibreCorsaSim.dylib" "$plugins/macOS/libLibreCorsaSim.dylib"
 copy_asset "$work/libLibreCorsaSim.so" "$plugins/Android/arm64-v8a/libLibreCorsaSim.so"
-echo "RISE Short assets and both plug-ins are ready."
+echo "RISE Short assets, audio banks, and both plug-ins are ready."

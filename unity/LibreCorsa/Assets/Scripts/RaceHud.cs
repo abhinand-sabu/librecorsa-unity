@@ -12,6 +12,7 @@ namespace LibreCorsa
         private static readonly Color Panel = new Color32(13, 22, 31, 216);
         private static readonly Color Overlay = new Color32(6, 11, 16, 180);
         private static readonly Color ResumeTint = new Color32(34, 112, 82, 236);
+        private static readonly Color ReverseTint = new Color32(176, 56, 48, 232);
         private static readonly Color Mint = new Color32(100, 227, 172, 255);
         private static readonly Color BrakeRed = new Color32(255, 136, 122, 255);
         private static readonly Vector2 TopLeft = new(0, 1);
@@ -23,10 +24,13 @@ namespace LibreCorsa
         private RectTransform safe;
         private GameObject pauseMenu;
         private GameObject debugPanel;
-        private Text speed, details, mode, debugToggle, debugText, status;
+        private Image reverseButtonBg;
+        private Text speed, details, mode, reverseLabel, soundToggle, debugToggle, debugText, status;
         private RaceTouchControl wheel, gas, brake;
         private bool analog;
+        private bool reverseMode;
         private bool debugVisible;
+        private Func<bool> toggleMute;
         private Font font;
         private Rect safeArea;
         private Vector2Int screenSize;
@@ -40,12 +44,14 @@ namespace LibreCorsa
         public float Throttle => gas.Value;
         public float Brake => brake.Value;
         public float Steer => wheel.Value;
+        public bool Reverse => reverseMode;
 
-        public static RaceHud Create(Action reset, Action togglePause)
+        public static RaceHud Create(Action reset, Action togglePause, Func<bool> toggleMute, bool initialMuted)
         {
             var root = new GameObject("Race HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var hud = root.AddComponent<RaceHud>();
-            hud.Build(reset, togglePause);
+            hud.toggleMute = toggleMute;
+            hud.Build(reset, togglePause, initialMuted);
             if (EventSystem.current == null)
             {
                 var events = new GameObject("Race Input", typeof(EventSystem));
@@ -56,7 +62,7 @@ namespace LibreCorsa
             return hud;
         }
 
-        private void Build(Action reset, Action togglePause)
+        private void Build(Action reset, Action togglePause, bool initialMuted)
         {
             GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = GetComponent<CanvasScaler>();
@@ -93,9 +99,16 @@ namespace LibreCorsa
 
             gas = Pedal("THROTTLE", -24f, Mint);
             brake = Pedal("BRAKE", -150f, BrakeRed);
+            var revRect = Box("GearToggle", safe, BottomRight, new Vector2(-24f, 232f), new Vector2(110, 48), Panel, true);
+            reverseButtonBg = revRect.GetComponent<Image>();
+            var revBtn = revRect.gameObject.AddComponent<Button>();
+            revBtn.targetGraphic = reverseButtonBg;
+            revBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            revBtn.onClick.AddListener(ToggleReverse);
+            reverseLabel = Write("GEAR  D", revRect, TopLeft, Vector2.zero, new Vector2(110, 48), 18, Ink, TextAnchor.MiddleCenter);
             analog = PlayerPrefs.GetInt("AnalogPedals", 1) != 0;
 
-            BuildPauseMenu(reset, togglePause);
+            BuildPauseMenu(reset, togglePause, initialMuted);
             WriteMode();
 
             status = Write("", safe, Center, Vector2.zero,
@@ -103,7 +116,7 @@ namespace LibreCorsa
             status.gameObject.SetActive(false);
         }
 
-        private void BuildPauseMenu(Action reset, Action togglePause)
+        private void BuildPauseMenu(Action reset, Action togglePause, bool initialMuted)
         {
             var backdrop = NewRect("Pause Menu", transform);
             backdrop.anchorMin = Vector2.zero;
@@ -113,7 +126,7 @@ namespace LibreCorsa
             dim.color = Overlay;
             dim.raycastTarget = true;
 
-            var card = Box("Pause Card", backdrop, Center, Vector2.zero, new Vector2(320, 360), Panel);
+            var card = Box("Pause Card", backdrop, Center, Vector2.zero, new Vector2(320, 424), Panel);
             Write("PAUSED", card, TopLeft, new Vector2(0, -18), new Vector2(320, 40), 24, Mint, TextAnchor.MiddleCenter);
             Press("RESUME", card, TopLeft, new Vector2(32, -74), new Vector2(256, 54), ResumeTint, togglePause);
             Press("RESTART", card, TopLeft, new Vector2(32, -142), new Vector2(256, 54), new Color32(28, 42, 56, 236), () =>
@@ -122,10 +135,19 @@ namespace LibreCorsa
                 togglePause();
             });
             mode = Press("PEDALS", card, TopLeft, new Vector2(32, -210), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleMode);
-            debugToggle = Press("DEBUG  OFF", card, TopLeft, new Vector2(32, -278), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleDebug);
+            soundToggle = Press(initialMuted ? "SOUND  OFF" : "SOUND  ON", card, TopLeft, new Vector2(32, -278), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleSound);
+            debugToggle = Press("DEBUG  OFF", card, TopLeft, new Vector2(32, -346), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleDebug);
 
             pauseMenu = backdrop.gameObject;
             pauseMenu.SetActive(false);
+        }
+
+        private void ToggleSound()
+        {
+            if (toggleMute == null || soundToggle == null)
+                return;
+            bool muted = toggleMute();
+            soundToggle.text = muted ? "SOUND  OFF" : "SOUND  ON";
         }
 
         private void ToggleDebug()
@@ -160,6 +182,17 @@ namespace LibreCorsa
             control.Configure(false, () => analog, pressure => fill.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 186f * pressure));
             return control;
         }
+
+        public void SetReverse(bool value)
+        {
+            reverseMode = value;
+            if (reverseLabel != null)
+                reverseLabel.text = reverseMode ? "GEAR  R" : "GEAR  D";
+            if (reverseButtonBg != null)
+                reverseButtonBg.color = reverseMode ? ReverseTint : Panel;
+        }
+
+        public void ToggleReverse() => SetReverse(!reverseMode);
 
         private void ToggleMode()
         {

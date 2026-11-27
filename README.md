@@ -9,9 +9,11 @@ This is an early, work-in-progress prototype — not an official LibreCorsa rele
 - **Native C++ Physics Bridge** (`unity/native/UnitySim.cpp` + `NativeSim.cs`): Drives Unity's car transform, wheel steering/spin, and telemetry directly from LibreCorsa's fixed 500 Hz C++ vehicle simulation (`SimWorld`), preserving the original units, handling, and track collision queries.
 - **First Playable Slice (RISE Short + Mercedes-AMG GT3 Evo)**:
   - Car-anchored chase camera (smooth heading & elevation damping without world-space rubber-banding)
-  - Procedural GT3-style virtual steering wheel (`WheelGraphic.cs`)
-  - Progressive analog throttle & brake pedals (`RaceTouchControl.cs`) with an Analog / Buttons toggle
-  - Bare-bones Pause Menu (`RESUME`, `RESTART`, `PEDALS` mode, and a toggleable `DEBUG` frame/sim profiler strip)
+  - Flat-bottom GT3 butterfly virtual steering wheel (`WheelGraphic.cs`) with shift paddles, rotary dials, and LED strip
+  - Progressive analog throttle & brake pedals (`RaceTouchControl.cs`) with an Analog / Buttons toggle and working **Reverse (`GEAR D / R`)**
+  - Visible LED rear tail lights, bright brake-light flare + center GT3 3rd brake light, and white reverse lamps
+  - Real-time **Vehicle Audio** (`VehicleAudio.cs`): lock-free `OnAudioFilterRead` DSP port with 4 on-throttle + 4 off-throttle RPM bands, upshift/downshift one-shots, wind, kerb rumble, and tire scrub
+  - Bare-bones Pause Menu (`RESUME`, `RESTART`, `PEDALS`, `SOUND ON/OFF`, and toggleable `DEBUG` frame/sim profiler strip)
 - **Mobile Optimization Journey (tested on realme RMX3710 / Helio G85 / Mali-G52 MC2)**:
   - Switched Android APK packaging to `BuildOptions.CompressWithLz4` to eliminate multi-minute `Defl:N` random-access seek stalls when loading large GLB track assets on Android (load time dropped to ~0.5 s).
   - Prioritized **OpenGL ES 3** over Vulkan on Android, eliminating 67–150 ms Mali-G52 pipeline stalls and boosting frame rate significantly.
@@ -39,6 +41,6 @@ All core vehicle physics, track geometry, and original car/circuit work belong t
 
 ## Next Up
 
-- Vehicle & engine audio integration
-- Lap timing & sector telemetry
+- Poly Haven HDRI skybox & reflections
+- Live lap timing, best lap, and RPM shift bar
 - Additional cars, circuits, and wet/dry weather rendering

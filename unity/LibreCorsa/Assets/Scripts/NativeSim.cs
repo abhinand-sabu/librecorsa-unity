@@ -22,6 +22,10 @@ namespace LibreCorsa
         public int Gear;
         public int GroundedMask;
         private WheelFrame leftFront, rightFront, leftRear, rightRear;
+        public float Rpm;
+        public float RedlineRpm;
+        public float TireScrub;
+        public float KerbIntensity;
 
         // glTFast reflects X on import. Apply the same basis change to the native world.
         public Vector3 Position => new(-position.x, position.y, position.z);
@@ -57,9 +61,9 @@ namespace LibreCorsa
 
         public void Reset() => lc_unity_reset(world);
 
-        public DrivingFrame Step(float seconds, float throttle, float brake, float steer, bool direct)
+        public DrivingFrame Step(float seconds, float throttle, float brake, float steer, bool direct, bool reverse)
         {
-            lc_unity_step(world, seconds, throttle, brake, steer, direct ? 1 : 0);
+            lc_unity_step(world, seconds, throttle, brake, steer, direct ? 1 : 0, reverse ? 1 : 0);
             return Read();
         }
 
@@ -82,7 +86,7 @@ namespace LibreCorsa
         private static extern void lc_unity_reset(IntPtr world);
 
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-        private static extern void lc_unity_step(IntPtr world, float seconds, float throttle, float brake, float steer, int direct);
+        private static extern void lc_unity_step(IntPtr world, float seconds, float throttle, float brake, float steer, int direct, int reverse);
 
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
         private static extern void lc_unity_read(IntPtr world, out DrivingFrame frame);

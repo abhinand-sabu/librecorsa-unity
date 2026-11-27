@@ -19,8 +19,14 @@ namespace LibreCorsa
         private readonly Quaternion[] wheelBindRotations = new Quaternion[4];
 
         private Transform car;
+        private Material tailLightMaterial;
+        private Material centerBrakeMaterial;
+        private Material reverseLightMaterial;
+        private bool lastBraking;
+        private bool lastReversing;
         private NativeSim sim;
         private RaceHud hud;
+        private VehicleAudio vehicleAudio;
         private DrivingFrame frame;
         private Vector3 cameraForward;
         private float cameraY;
@@ -47,7 +53,7 @@ namespace LibreCorsa
             Physics2D.simulationMode = SimulationMode2D.Script;
             var raceCamera = GetComponent<Camera>();
             raceCamera.fieldOfView = 58;
-            raceCamera.nearClipPlane = 0.2f;
+            raceCamera.nearClipPlane = 0.45f;
             raceCamera.farClipPlane = 680;
             var cullDistances = new float[32];
             cullDistances[LayerShrubs] = 110f;
@@ -56,7 +62,11 @@ namespace LibreCorsa
             raceCamera.layerCullDistances = cullDistances;
             raceCamera.layerCullSpherical = true;
 
-            hud = RaceHud.Create(ResetSession, TogglePause);
+            var audioHost = new GameObject("Vehicle Audio");
+            audioHost.transform.SetParent(transform, false);
+            vehicleAudio = audioHost.AddComponent<VehicleAudio>();
+            vehicleAudio.Initialize();
+            hud = RaceHud.Create(ResetSession, TogglePause, vehicleAudio.ToggleMute, vehicleAudio.Muted);
             try
             {
                 var carModel = Load<GameObject>("AMG");
@@ -72,6 +82,13 @@ namespace LibreCorsa
                     bool isGroundSurface = meshName.StartsWith("Track", StringComparison.OrdinalIgnoreCase)
                         || meshName.StartsWith("Ground", StringComparison.OrdinalIgnoreCase)
                         || meshName.StartsWith("Terrain", StringComparison.OrdinalIgnoreCase);
+
+                    // Lift coplanar road line/marking decals slightly to eliminate Z-fighting on mobile depth buffers.
+                    if (meshName.IndexOf("Lines", StringComparison.OrdinalIgnoreCase) >= 0
+                        || meshName.IndexOf("Markings", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        renderer.transform.position += Vector3.up * 0.018f;
+                    }
 
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
                     renderer.receiveShadows = isGroundSurface;
@@ -98,9 +115,11 @@ namespace LibreCorsa
                         renderer.shadowCastingMode = ShadowCastingMode.Off;
                     renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
                 }
+                BuildRearLights(visual);
                 BindWheels(visual);
 
                 frame = sim.Read();
+                vehicleAudio.ResetTelemetry(frame.Gear, frame.Rpm);
                 snapCamera = true;
                 Present(0f);
                 dbgStartGc = GC.CollectionCount(0);
@@ -160,6 +179,8 @@ namespace LibreCorsa
             bool brake = keyboard != null && (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed);
             if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
                 ResetSession();
+            if (keyboard != null && keyboard.xKey.wasPressedThisFrame)
+                hud.ToggleReverse();
 
             if (skipNextStep)
             {
@@ -173,13 +194,14 @@ namespace LibreCorsa
             float steer = left || right ? (right ? 1f : 0f) - (left ? 1f : 0f) : hud.Steer;
 
             timer.Restart();
-            frame = sim.Step(dt, gas ? 1f : hud.Throttle, brake ? 1f : hud.Brake, steer, !left && !right);
+            frame = sim.Step(dt, gas ? 1f : hud.Throttle, brake ? 1f : hud.Brake, steer, !left && !right, hud.Reverse);
             float simMs = (float)timer.Elapsed.TotalMilliseconds;
 
             timer.Restart();
             Present(dt);
             float presentMs = (float)timer.Elapsed.TotalMilliseconds;
 
+            vehicleAudio.UpdateTelemetry(frame);
             hud.UpdateTelemetry(frame, rawDt);
             RecordDebugSample(rawDt * 1000f, simMs, presentMs);
         }
@@ -246,6 +268,63 @@ namespace LibreCorsa
             Vector3 eye = anchor - cameraForward * 7.4f + Vector3.up * 2.75f;
             Vector3 look = anchor + cameraForward * 4.2f - Vector3.up * 0.1f;
             transform.SetPositionAndRotation(eye, Quaternion.LookRotation(look - eye, Vector3.up));
+
+            bool braking = frame.Brake > 0.05f;
+            bool reversing = frame.Gear == -1;
+            if (braking != lastBraking || reversing != lastReversing)
+            {
+                lastBraking = braking;
+                lastReversing = reversing;
+                ApplyRearLights(braking, reversing);
+            }
+        }
+
+        private void BuildRearLights(Transform visual)
+        {
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (unlit == null)
+                return;
+
+            tailLightMaterial = new Material(unlit) { name = "AMG Tail LED" };
+            centerBrakeMaterial = new Material(unlit) { name = "AMG Rain/Brake LED" };
+            reverseLightMaterial = new Material(unlit) { name = "AMG Reverse LED" };
+
+            // Left & right signature AMG GT3 horizontal LED tail/brake bars on the outer rear lenses
+            CreateLightBar("TailLight_L", visual, new Vector3(-0.59f, 0.745f, -2.115f), Quaternion.Euler(0f, 14f, 2f), new Vector3(0.42f, 0.046f, 0.035f), tailLightMaterial);
+            CreateLightBar("TailLight_R", visual, new Vector3(0.59f, 0.745f, -2.115f), Quaternion.Euler(0f, -14f, -2f), new Vector3(0.42f, 0.046f, 0.035f), tailLightMaterial);
+            // Center vertical GT3 rain / 3rd brake light
+            CreateLightBar("CenterBrakeLight", visual, new Vector3(0f, 0.34f, -2.21f), Quaternion.identity, new Vector3(0.05f, 0.095f, 0.025f), centerBrakeMaterial);
+            // Left & right inner white reverse lamps
+            CreateLightBar("ReverseLight_L", visual, new Vector3(-0.42f, 0.695f, -2.145f), Quaternion.Euler(0f, 10f, 0f), new Vector3(0.11f, 0.026f, 0.028f), reverseLightMaterial);
+            CreateLightBar("ReverseLight_R", visual, new Vector3(0.42f, 0.695f, -2.145f), Quaternion.Euler(0f, -10f, 0f), new Vector3(0.11f, 0.026f, 0.028f), reverseLightMaterial);
+
+            ApplyRearLights(false, false);
+        }
+
+        private static void CreateLightBar(string name, Transform parent, Vector3 localPos, Quaternion localRot, Vector3 localScale, Material mat)
+        {
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = name;
+            Destroy(bar.GetComponent<Collider>());
+            bar.transform.SetParent(parent, false);
+            bar.transform.localPosition = localPos;
+            bar.transform.localRotation = localRot;
+            bar.transform.localScale = localScale;
+            var renderer = bar.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+        }
+
+        private void ApplyRearLights(bool braking, bool reversing)
+        {
+            if (tailLightMaterial != null)
+                tailLightMaterial.SetColor("_BaseColor", braking ? new Color(1.0f, 0.10f, 0.05f, 1f) : new Color(0.68f, 0.03f, 0.03f, 1f));
+            if (centerBrakeMaterial != null)
+                centerBrakeMaterial.SetColor("_BaseColor", braking ? new Color(1.0f, 0.08f, 0.04f, 1f) : new Color(0.28f, 0.02f, 0.02f, 1f));
+            if (reverseLightMaterial != null)
+                reverseLightMaterial.SetColor("_BaseColor", reversing ? new Color(0.95f, 0.98f, 1.0f, 1f) : new Color(0.10f, 0.11f, 0.12f, 1f));
         }
 
         private void TogglePause() => SetPaused(!paused);
@@ -257,6 +336,7 @@ namespace LibreCorsa
             paused = value;
             hud?.CancelInput();
             hud?.SetPaused(paused);
+            vehicleAudio?.SetPaused(paused);
             if (!paused)
                 skipNextStep = true;
         }
@@ -266,8 +346,10 @@ namespace LibreCorsa
             if (sim == null)
                 return;
             hud.CancelInput();
+            hud.SetReverse(false);
             sim.Reset();
             frame = sim.Read();
+            vehicleAudio?.ResetTelemetry(frame.Gear, frame.Rpm);
             snapCamera = true;
             skipNextStep = true;
             Present(0f);
