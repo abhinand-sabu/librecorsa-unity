@@ -126,7 +126,7 @@ namespace LibreCorsa
             dim.color = Overlay;
             dim.raycastTarget = true;
 
-            var card = Box("Pause Card", backdrop, Center, Vector2.zero, new Vector2(320, 424), Panel);
+            var card = Box("Pause Card", backdrop, Center, Vector2.zero, new Vector2(320, 474), Panel);
             Write("PAUSED", card, TopLeft, new Vector2(0, -18), new Vector2(320, 40), 24, Mint, TextAnchor.MiddleCenter);
             Press("RESUME", card, TopLeft, new Vector2(32, -74), new Vector2(256, 54), ResumeTint, togglePause);
             Press("RESTART", card, TopLeft, new Vector2(32, -142), new Vector2(256, 54), new Color32(28, 42, 56, 236), () =>
@@ -137,6 +137,9 @@ namespace LibreCorsa
             mode = Press("PEDALS", card, TopLeft, new Vector2(32, -210), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleMode);
             soundToggle = Press(initialMuted ? "SOUND  OFF" : "SOUND  ON", card, TopLeft, new Vector2(32, -278), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleSound);
             debugToggle = Press("DEBUG  OFF", card, TopLeft, new Vector2(32, -346), new Vector2(256, 54), new Color32(28, 42, 56, 236), ToggleDebug);
+
+            Press("Powered by LibreCorsa", card, TopLeft, new Vector2(16, -410), new Vector2(288, 48),
+                new Color32(28, 42, 56, 236), () => Application.OpenURL("https://librecorsa.org"));
 
             pauseMenu = backdrop.gameObject;
             pauseMenu.SetActive(false);

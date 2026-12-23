@@ -1,4 +1,6 @@
-# LibreCorsa Unity port handoff
+# Gravelworks Unity port handoff
+
+See [release requirements](README.md#upstream-code-and-release-requirements) before staging assets or sharing builds. The new Android ID installs separately from the original test app.
 
 **Always update `HANDOFF.md` whenever you make any change to the workspace.** Record what changed, the relevant Git commit, what you verified, and the next concrete step.
 
@@ -17,7 +19,7 @@ Open `/Users/abhi/Vibe Coding/LibreCorsa Workspace` as the local Codex or Antigr
 
 - The `Prepare the LibreCorsa Unity workspace` commit on `codex/unity-port` follows native baseline `fa67bc3`.
 - Created and registered the local Unity 6.6 project from Unity's blank URP template. The project uses URP 17.6.0, the Input System, and glTFast 6.14.1 for the quantized native GLB meshes. [Unity glTFast documentation](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/features.html)
-- Configured `org.librecorsa.unityapp` as the Android application ID with landscape rotation, Android ARM64 / IL2CPP, minimum API 26, and target API 36. The Android Studio `Medium_Phone_API_37.0` emulator uses an ARM64 Google Play image.
+- Configured `io.github.abhinandsabu.gravelworks` as the Android application ID with landscape rotation, Android ARM64 / IL2CPP, minimum API 26, and target API 36. The Android Studio `Medium_Phone_API_37.0` emulator uses an ARM64 Google Play image.
 - `unity/prepare-playable.sh` compiles the existing C++ sources and Unity bridge for the Apple silicon Editor and Android ARM64. It stages the original render models, track and collision bytes, and original credits under Git-ignored `Assets/PrivateAssets/Resources/RiseShort/`. Run it again after changing any native source or restaging assets in another worktree.
 
 ## Working Android baseline
@@ -33,7 +35,7 @@ The Unity scene is a solo dry session with the **Mercedes-AMG GT3 Evo** on **RIS
 
 `unity/native/UnitySim.cpp` connects `SimWorld` to Unity. The native simulator still runs the vehicle's fixed 500 Hz step and queries the original track meshes and walls. The Unity presentation reflects X to match glTFast and retains the AMG's 0.368 m model offset and the stock LF/RF/LR/RR wheel pivots.
 
-The Android build entry point is `LibreCorsa.Editor.RiseShortBuild.BuildAndroid`. It defaults to `Builds/LibreCorsa-Unity-RISE-Short.apk` under the Unity project and uses `BuildOptions.CompressWithLz4` so Unity's chunked LZ4 archive avoids Android `Defl:N` random-access seek stalls when loading `RISE.glb`. Use Android ARM64 and the installed Unity SDK and NDK.
+The Android build entry point is `LibreCorsa.Editor.RiseShortBuild.BuildAndroid`. It defaults to `Builds/Gravelworks-Prototype.apk` under the Unity project and uses `BuildOptions.CompressWithLz4` so Unity's chunked LZ4 archive avoids Android `Defl:N` random-access seek stalls when loading `RISE.glb`. Use Android ARM64 and the installed Unity SDK and NDK.
 
 - The native C++ regression suite passed all 26,876 assertions, including an AI lap of RISE Short.
 - Apple silicon Play Mode verified the AMG accelerating to 32 km/h, steering, braking to a stop, both pedal modes and release, four-wheel contact, and reset.

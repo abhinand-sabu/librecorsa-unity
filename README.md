@@ -1,4 +1,4 @@
-# LibreCorsa Unity (Mobile Port Journey)
+# Gravelworks — Unity mobile prototype
 
 A small personal passion project documenting my journey experimenting with a **Unity 6 (URP)** Android mobile port built around the C++ vehicle simulation from **[LibreCorsa](https://librecorsa.org)**.
 
@@ -27,14 +27,22 @@ To respect upstream licensing and third-party asset terms, **this repository int
 - Compiled native plugins (`libLibreCorsaSim.dylib` / `libLibreCorsaSim.so`) and built `.apk` files
 - Car models, track meshes, collider binaries, skyboxes, and textures (`Assets/PrivateAssets/`)
 
-This repo contains only the Unity project configuration, C# scripts, the thin `UnitySim.cpp` bridge, and helper scripts. Building locally requires your own local LibreCorsa checkout and asset files staged via `unity/prepare-playable.sh`.
+The Unity bridge compiles against a separate native checkout. `unity/prepare-playable.sh` copies local track geometry, collision data, car and audio into Unity Resources, which are packaged in the APK. Only stage files you have permission to use. Replace restricted assets or obtain permission before using them in this port. Do not share the RISE test APK.
 
-## Credits & Attribution
+## Upstream code and release requirements
 
-All core vehicle physics, track geometry, and original car/circuit work belong to **LibreCorsa** and their respective authors:
+[Powered by LibreCorsa](https://librecorsa.org). This independent prototype is based on LibreCorsa. The repository name and internal Unity paths identify the upstream dependency.
 
-- **LibreCorsa** — [https://librecorsa.org](https://librecorsa.org) · [https://github.com/librecorsa/librecorsa](https://github.com/librecorsa/librecorsa) (see upstream [`CREDITS.md`](https://github.com/librecorsa/librecorsa/blob/main/CREDITS.md))
-- **RISE Motordrome** by Alp Yalay (LibreCorsa) — [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- LibreCorsa's current simulation code, including `SimWorld`, is [AGPL-3.0-or-later](https://github.com/librecorsa/librecorsa/blob/main/LICENSE) with [additional terms](https://github.com/librecorsa/librecorsa/blob/main/ADDITIONAL-TERMS.md). This attribution does not grant a separate license to the original bridge files.
+- Before sharing a combined build, license the combined work under AGPL-3.0-or-later, preserve copyright and license notices, document changes and dates, and provide the license, additional terms and matching Corresponding Source. Include the exact native sources, modifications, Unity code and build scripts. This checkout alone is incomplete. For a modified network service, offer remote users access to the matching source under AGPL section 13.
+- Use independent branding and identifiers for player builds. Keep the linked Powered by LibreCorsa credit in the pause menu. See the [trademark policy](https://github.com/librecorsa/librecorsa/blob/main/TRADEMARK.md).
+
+## Asset credits
+
+Check [upstream asset terms](https://github.com/librecorsa/librecorsa/blob/main/CREDITS.md) for each model, livery and recording. The code license does not cover these assets.
+
+- **RISE Motordrome**, including RISE Short, by Alp Yalay — all rights reserved. The separate licenses for the trees do not cover the circuit.
+- **Audio and other cars** — some are licensed exclusively for LibreCorsa. Verify the origin and permissions of each clip and model before use.
 - **Mercedes-AMG GT3** by Vecarz (livery based on toddeppe's & VTX's versions, as credited by LibreCorsa) — [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - **Acacia Tree** by evolveduk & **Cliff Shrub** by Natural_Disbuster (lemedesign) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - **Asphalt Track** by Dimitrios Savva & **Pure Sky HDRIs** by Greg Zaal / Jarod Guest (Poly Haven) — CC0

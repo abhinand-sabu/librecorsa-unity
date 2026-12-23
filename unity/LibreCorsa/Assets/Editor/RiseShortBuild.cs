@@ -29,7 +29,7 @@ namespace LibreCorsa.Editor
 
         public static void BuildAndroid()
         {
-            string output = "Builds/LibreCorsa-Unity-RISE-Short.apk";
+            string output = "Builds/Gravelworks-Prototype.apk";
             var args = Environment.GetCommandLineArgs();
             int outputArg = Array.IndexOf(args, "-buildOutput");
             if (outputArg >= 0 && outputArg + 1 < args.Length)
